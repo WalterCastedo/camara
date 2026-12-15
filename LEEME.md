@@ -12,20 +12,28 @@ router (por eso funciona aunque tu internet use CGNAT).
 Solo **Node.js** instalado una vez: https://nodejs.org (versión LTS, "Next" →
 "Next" → instalar). **ffmpeg y el túnel ya vienen incluidos** en la carpeta `bin/`.
 
-## Cómo usarla
+## Cómo usarla (en la PC de casa)
 
-1. Copia toda la carpeta `camara` a la PC de casa (por USB o como sea).
-2. Conecta esa PC al **WiFi de la cámara**.
-3. Doble clic en **`INICIAR.bat`**. Deja la ventana abierta.
-4. En la ventana aparecerá el enlace del túnel, algo como:
+1. Instala **Node.js** (https://nodejs.org) y **Git** (https://git-scm.com), una vez.
+2. Descarga el proyecto desde GitHub:
+   ```
+   git clone https://github.com/TU-USUARIO/camara.git
+   cd camara
+   ```
+   (Para recibir mejoras después: `git pull` dentro de la carpeta.)
+3. Doble clic en **`instalar.bat`** (solo la primera vez). Baja ffmpeg y
+   cloudflared, y crea tu `config.json`.
+4. Conecta esa PC al **WiFi de la cámara**.
+5. Doble clic en **`INICIAR.bat`**. Deja la ventana abierta.
+En la ventana aparecerá el enlace del túnel, algo como:
    ```
    ================ TUNEL LISTO ================
      Para los demas (solo miran): https://xxxx.trycloudflare.com/
      Para ti (panel):             https://xxxx.trycloudflare.com/?k=hXzVIdmL1NfN
    ============================================
    ```
-5. Comparte **solo** el primer enlace (sin `?k=...`). El segundo es tuyo: abre el
-   panel con los controles.
+Comparte **solo** el primer enlace (sin `?k=...`). El segundo es tuyo: abre el
+panel con los controles.
 
 > El enlace del túnel **cambia cada vez** que reinicias. El archivo
 > `tunnel-url.txt` guarda el último.
