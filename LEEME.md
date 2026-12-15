@@ -1,0 +1,79 @@
+# Cámara — web para ver y controlar tu cámara (Ajhua/Dahua)
+
+Web para ver tu cámara desde **cualquier lugar**, con un panel oculto (solo para
+ti) que permite **congelar el cuadro**, **grabar** y **mover la cámara (PTZ)**.
+
+Todo corre en **una PC que esté en tu casa, en el WiFi de la cámara** ("Esmeralda"),
+y sale a internet por un **túnel** (Cloudflare). No hace falta abrir puertos en el
+router (por eso funciona aunque tu internet use CGNAT).
+
+## Qué hace falta en la PC de casa
+
+Solo **Node.js** instalado una vez: https://nodejs.org (versión LTS, "Next" →
+"Next" → instalar). **ffmpeg y el túnel ya vienen incluidos** en la carpeta `bin/`.
+
+## Cómo usarla
+
+1. Copia toda la carpeta `camara` a la PC de casa (por USB o como sea).
+2. Conecta esa PC al **WiFi de la cámara**.
+3. Doble clic en **`INICIAR.bat`**. Deja la ventana abierta.
+4. En la ventana aparecerá el enlace del túnel, algo como:
+   ```
+   ================ TUNEL LISTO ================
+     Para los demas (solo miran): https://xxxx.trycloudflare.com/
+     Para ti (panel):             https://xxxx.trycloudflare.com/?k=hXzVIdmL1NfN
+   ============================================
+   ```
+5. Comparte **solo** el primer enlace (sin `?k=...`). El segundo es tuyo: abre el
+   panel con los controles.
+
+> El enlace del túnel **cambia cada vez** que reinicias. El archivo
+> `tunnel-url.txt` guarda el último.
+
+## Congelar cuadro
+
+En el panel, "Congelar cuadro" toma el fotograma **exacto** que estás viendo y lo
+deja fijo para todos los que miran, hasta que aprietes "Quitar congelado".
+
+## Conectar la cámara real
+
+De fábrica está en **modo de prueba** (muestra un patrón, no la cámara). Para
+usar la cámara real, edita `config.json` en la PC de casa:
+
+```json
+"testMode": false,
+"camera": {
+  "ip": "192.168.0.XXX",          // la IP de la cámara en tu red
+  "user": "admin",
+  "pass": "TU_CLAVE",
+  "rtspPath": "/cam/realmonitor?channel=1&subtype=0",
+  "httpPort": 80
+}
+```
+
+Para saber la IP de la cámara: en la app de escaneo (Fing) es uno de los
+"Genérico"; o pruébalo abriendo `http://192.168.0.XXX` (la cámara muestra login).
+Reinicia `INICIAR.bat` y ya verás la cámara real. El PTZ usa el CGI de Dahua.
+
+## Estructura
+
+```
+camara/
+  INICIAR.bat      Arranca todo (servidor + feeder + túnel). Doble clic.
+  server.js        Servidor web + API (Node). Sirve la web y el video HLS.
+  feeder/feeder.js Mantiene ffmpeg: cámara -> HLS. Cambia a cuadro congelado.
+  config.json      Config (secreto, datos de la cámara). NO se sirve por web.
+  state.json       Estado: modo (live/freeze) y grabación.
+  assets/          app.css, app.js (reproductor + panel).
+  bin/             ffmpeg.exe y cloudflared.exe incluidos.
+  stream/          Video HLS (se regenera solo).
+  fill/freeze.jpg  El último cuadro congelado.
+  recordings/      Grabaciones (mp4).
+```
+
+## Notas
+
+- Mientras la ventana de `INICIAR.bat` esté abierta y la PC encendida, funciona.
+- La IP pública de tu casa tiene CGNAT: por eso **no** se abren puertos; el túnel
+  (conexión de salida) es lo que lo hace posible.
+- Pendiente/ideas: pantalla para ver y descargar grabaciones; audio de la cámara.

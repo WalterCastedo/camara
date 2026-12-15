@@ -1,0 +1,16 @@
+# Binarios grandes: los descarga instalar.bat (no caben en GitHub)
+bin/
+
+# Config local: tu secreto y las credenciales de la cámara. NO subir.
+config.json
+
+# Archivos que se generan solos en cada ejecución
+stream/
+recordings/
+fill/freeze.jpg
+tunnel-url.txt
+node_modules/
+*.log
+
+# Estado en vivo (se genera solo)
+state.json

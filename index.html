@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Cámara</title>
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#0b0f1a">
+<link rel="stylesheet" href="assets/app.css">
+</head>
+<body>
+  <main class="wrap">
+    <header class="top">
+      <span class="dot" id="dot"></span>
+      <h1 id="title">Cámara</h1>
+      <span class="badge" id="badge">EN VIVO</span>
+    </header>
+
+    <div class="stage">
+      <video id="v" playsinline autoplay muted></video>
+      <div class="cover" id="cover">Conectando…</div>
+    </div>
+
+    <section class="panel" id="panel">
+      <div class="row main">
+        <button class="big" id="privacyBtn" data-on="0">
+          <span class="ico">❄️</span>
+          <span class="lbl">Congelar cuadro</span>
+        </button>
+        <button class="big alt" id="recBtn" data-on="0">
+          <span class="ico">⏺</span>
+          <span class="lbl">Grabar</span>
+        </button>
+      </div>
+
+      <div class="ptz">
+        <div class="pad">
+          <button data-ptz="Up">▲</button>
+          <div class="mid">
+            <button data-ptz="Left">◀</button>
+            <span class="hub">PTZ</span>
+            <button data-ptz="Right">▶</button>
+          </div>
+          <button data-ptz="Down">▼</button>
+        </div>
+        <div class="zoom">
+          <button data-ptz="ZoomTele">＋</button>
+          <small>Zoom</small>
+          <button data-ptz="ZoomWide">－</button>
+        </div>
+      </div>
+      <p class="hint" id="hint">Panel de control · solo tú ves esto</p>
+    </section>
+  </main>
+
+  <script src="https://cdn.jsdelivr.net/npm/hls.js@1.5.17/dist/hls.min.js"></script>
+  <script>window.CAM = __CAM_CONFIG__;</script>
+  <script src="assets/app.js"></script>
+</body>
+</html>
