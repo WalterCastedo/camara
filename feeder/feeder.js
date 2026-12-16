@@ -39,6 +39,25 @@ const recordDir = path.join(ROOT, cfg.recordDir || 'recordings');
 if (!fs.existsSync(hlsDir)) fs.mkdirSync(hlsDir, { recursive: true });
 if (!fs.existsSync(recordDir)) fs.mkdirSync(recordDir, { recursive: true });
 
+// Franja con reloj en vivo: tapa la fecha/hora que la camara "quema" en la
+// imagen y muestra la hora real del PC, que sigue corriendo aunque este
+// congelado. Asi el espectador nunca nota el congelado.
+function buildOverlayVf() {
+  const ov = cfg.overlay || {};
+  if (ov.enabled === false) return null;
+  const h = ov.height || 48;
+  const fsz = ov.fontSize || 26;
+  const box = ov.boxColor || 'black@0.85';
+  const col = ov.textColor || 'white';
+  const font = ov.fontFile || 'C\\:/Windows/Fonts/arial.ttf';
+  const bottom = ov.pos === 'bottom';
+  const boxY = bottom ? `ih-${h}` : '0';
+  const txtY = bottom ? `ih-${h}+${Math.round((h - fsz) / 2)}` : String(Math.round((h - fsz) / 2));
+  return `drawbox=x=0:y=${boxY}:w=iw:h=${h}:color=${box}:t=fill,` +
+         `drawtext=fontfile='${font}':text='%{localtime}':fontcolor=${col}:fontsize=${fsz}:x=20:y=${txtY}`;
+}
+const VF = buildOverlayVf();
+
 // Fuente de video segun el modo.
 function inputArgs(mode) {
   const cam = cfg.camera || {};
@@ -73,17 +92,19 @@ function inputArgs(mode) {
 }
 
 function outputArgs() {
-  return [
-    '-an',
+  const args = ['-an'];
+  if (VF) args.push('-vf', VF);
+  args.push(
     '-c:v', 'libx264', '-preset', 'veryfast', '-tune', 'zerolatency',
     '-profile:v', 'baseline', '-pix_fmt', 'yuv420p',
-    '-g', '30', '-sc_threshold', '0',
+    '-g', '15', '-sc_threshold', '0',
     '-f', 'hls', '-hls_time', '1', '-hls_list_size', '6',
     '-hls_flags', 'delete_segments+append_list+omit_endlist',
     '-hls_segment_type', 'mpegts',
     '-hls_segment_filename', path.join(hlsDir, 'seg_%d.ts'),
-    path.join(hlsDir, hlsName),
-  ];
+    path.join(hlsDir, hlsName)
+  );
+  return args;
 }
 
 let proc = null;

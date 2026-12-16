@@ -13,6 +13,14 @@
     "rtspPath": "/cam/realmonitor?channel=1&subtype=0",
     "httpPort": 80
   },
+  "overlay": {
+    "enabled": true,
+    "pos": "top",
+    "height": 48,
+    "fontSize": 26,
+    "boxColor": "black@0.85",
+    "textColor": "white"
+  },
   "fill": "fill/relleno.mp4",
   "hlsDir": "stream",
   "hlsName": "live.m3u8",
