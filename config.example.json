@@ -3,7 +3,7 @@
   "port": 8080,
   "ffmpeg": "bin/ffmpeg.exe",
   "cloudflared": "bin/cloudflared.exe",
-  "tunnel": "ngrok",
+  "tunnel": "tailscale",
   "ngrok": {
     "authtoken": "",
     "domain": ""

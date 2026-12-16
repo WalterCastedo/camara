@@ -32,6 +32,12 @@ function resolveBin(val, fallback) {
 const FFMPEG = resolveBin(cfg.ffmpeg, 'ffmpeg');
 const CLOUDFLARED = resolveBin(cfg.cloudflared, 'cloudflared');
 const NGROK = resolveBin(cfg.ngrokBin, 'ngrok');
+// Tailscale no se empaqueta en bin/: se instala aparte (tailscale.com/download).
+const TAILSCALE = (function () {
+  if (cfg.tailscaleBin) return cfg.tailscaleBin;
+  const p = 'C:\\Program Files\\Tailscale\\tailscale.exe';
+  return fs.existsSync(p) ? p : 'tailscale';
+})();
 
 // ---------- helpers ----------
 function stateRead() {
@@ -167,11 +173,14 @@ function announceUrl(url) {
 }
 
 // Que proveedor de tunel usar segun config.json ("tunnel"):
-//   "ngrok"       -> ngrok (recomendado: URL fija, va por 443/TCP)
+//   "tailscale"   -> Tailscale Funnel (recomendado para video: URL fija, gratis,
+//                    sin el tope chico de datos de ngrok)
+//   "ngrok"       -> ngrok (URL fija por 443/TCP, pero solo 1 GB/mes gratis)
 //   "cloudflare"  -> Cloudflare quick tunnel (o true, por compatibilidad)
 //   false         -> sin tunel (solo local)
 function tunnelProvider() {
   if (!cfg.tunnel || process.env.CAM_NO_TUNNEL) return null;
+  if (cfg.tunnel === 'tailscale') return 'tailscale';
   if (cfg.tunnel === 'ngrok') return 'ngrok';
   if (cfg.tunnel === 'cloudflare' || cfg.tunnel === true) return 'cloudflare';
   return null;
@@ -179,8 +188,32 @@ function tunnelProvider() {
 
 function startTunnel() {
   const prov = tunnelProvider();
+  if (prov === 'tailscale') return startTailscale();
   if (prov === 'ngrok') return startNgrok();
   if (prov === 'cloudflare') return startCloudflare();
+}
+
+function startTailscale() {
+  console.log('[tunel] iniciando Tailscale Funnel...');
+  tunnel = spawn(TAILSCALE, ['funnel', String(PORT)], { cwd: ROOT });
+  let announced = false;
+  const onData = d => {
+    const t = d.toString();
+    process.stdout.write('[tailscale] ' + t);
+    const m = t.match(/https:\/\/[^\s/]+\.ts\.net/);
+    if (!announced && m) { announced = true; announceUrl(m[0]); }
+  };
+  tunnel.stdout.on('data', onData);
+  tunnel.stderr.on('data', onData);
+  tunnel.on('exit', () => {
+    tunnel = null;
+    if (!announced) {
+      console.log('\n[tailscale] No se pudo iniciar el Funnel. Revisa que:');
+      console.log('  1) Tailscale este instalado y con sesion iniciada (abre la app o: tailscale up).');
+      console.log('  2) Funnel este activado para este equipo en el panel (https://login.tailscale.com/admin/).');
+      console.log('  Guia: https://tailscale.com/kb/1223/funnel\n');
+    }
+  });
 }
 
 function startNgrok() {
