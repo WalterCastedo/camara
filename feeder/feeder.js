@@ -42,19 +42,32 @@ if (!fs.existsSync(recordDir)) fs.mkdirSync(recordDir, { recursive: true });
 // Franja con reloj en vivo: tapa la fecha/hora que la camara "quema" en la
 // imagen y muestra la hora real del PC, que sigue corriendo aunque este
 // congelado. Asi el espectador nunca nota el congelado.
+// Resolucion y bitrate de salida. Escalar a 720p + limitar bitrate baja MUCHO
+// el ancho de banda (clave para que no se cuelgue por la subida de internet) y
+// la carga de CPU. cfg.scale: altura de salida (0 = nativa). cfg.videoBitrate:
+// tope de bitrate, ej "1200k" (vacio = sin tope).
+const OUTH = (cfg.scale !== undefined) ? cfg.scale : 720;
+const BITRATE = (cfg.videoBitrate !== undefined) ? cfg.videoBitrate : '1200k';
+
+function doubleRate(s) {
+  const m = /^(\d+)(k|M)?$/i.exec(String(s || ''));
+  return m ? (parseInt(m[1], 10) * 2) + (m[2] || '') : s;
+}
+
 function buildOverlayVf() {
   const ov = cfg.overlay || {};
   if (ov.enabled === false) return null;
   // Caja opaca pegada arriba a la derecha, justo encima del timestamp que la
   // camara "quema" en la imagen. Dentro va la hora real del PC corriendo, con el
   // mismo formato (AAAA-MM-DD HH:MM:SS). Al congelar, la hora sigue avanzando, asi
-  // el espectador no nota el corte. Valores en px sobre el video 2304x1296; si tu
-  // timestamp queda en otra posicion, ajusta width/height/marginRight/marginTop.
-  const W = ov.width || 640;   // ancho de la caja; la caja SIEMPRE pega al borde derecho
-  const H = ov.height || 96;   // alto de la caja
-  const fs = ov.fontSize || 48;
-  const mr = ov.marginRight != null ? ov.marginRight : 150; // separacion del texto al borde derecho
-  const mt = ov.marginTop != null ? ov.marginTop : 34;      // separacion de la caja al borde superior
+  // el espectador no nota el corte. Los valores estan pensados para 2304x1296 y
+  // se reescalan solos a la resolucion de salida (OUTH) para seguir calzando.
+  const r = OUTH ? OUTH / (ov.baseHeight || 1296) : 1;
+  const W = Math.round((ov.width || 640) * r);   // ancho de la caja (pega al borde derecho)
+  const H = Math.round((ov.height || 96) * r);   // alto de la caja
+  const fs = Math.round((ov.fontSize || 48) * r);
+  const mr = Math.round((ov.marginRight != null ? ov.marginRight : 150) * r); // texto al borde derecho
+  const mt = Math.round((ov.marginTop != null ? ov.marginTop : 34) * r);      // caja al borde superior
   const box = ov.boxColor || 'black';                        // opaca para tapar del todo
   const col = ov.textColor || 'white';
   const font = ov.fontFile || 'C\\:/Windows/Fonts/arial.ttf';
@@ -66,7 +79,9 @@ function buildOverlayVf() {
   return `drawbox=x=iw-${W}:y=${mt}:w=${W}:h=${H}:color=${box}:t=fill,` +
          `drawtext=fontfile='${font}':text='${timeExpr}':fontcolor=${col}:fontsize=${fs}:x=W-tw-${mr}:y=${textY}`;
 }
-const VF = buildOverlayVf();
+// El escalado va ANTES del reloj, para que el reloj se dibuje sobre el cuadro ya
+// reducido (sus px calzan con la resolucion de salida).
+const VF = [OUTH ? `scale=-2:${OUTH}` : null, buildOverlayVf()].filter(Boolean).join(',');
 
 // Fuente de video segun el modo.
 function inputArgs(mode) {
@@ -108,7 +123,10 @@ function outputArgs() {
   if (VF) args.push('-vf', VF);
   args.push(
     '-c:v', 'libx264', '-preset', 'veryfast', '-tune', 'zerolatency',
-    '-profile:v', 'baseline', '-pix_fmt', 'yuv420p',
+    '-profile:v', 'baseline', '-pix_fmt', 'yuv420p'
+  );
+  if (BITRATE) args.push('-b:v', BITRATE, '-maxrate', BITRATE, '-bufsize', doubleRate(BITRATE));
+  args.push(
     '-g', '15', '-sc_threshold', '0',
     '-f', 'hls', '-hls_time', '1', '-hls_list_size', '6',
     '-hls_flags', 'delete_segments+append_list+omit_endlist',

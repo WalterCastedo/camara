@@ -9,6 +9,8 @@
     "domain": ""
   },
   "testMode": true,
+  "scale": 720,
+  "videoBitrate": "1200k",
   "camera": {
     "rtsp": "",
     "ip": "",
