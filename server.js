@@ -159,17 +159,28 @@ function startFeeder() {
 function startTunnel() {
   if (!cfg.tunnel || process.env.CAM_NO_TUNNEL) return;
   console.log('[tunel] iniciando Cloudflare...');
-  tunnel = spawn(CLOUDFLARED, ['tunnel', '--no-autoupdate', '--url', `http://localhost:${PORT}`], { cwd: ROOT });
+  // --protocol http2: evita QUIC (UDP), que muchas redes domesticas bloquean y
+  // deja el tunel "registrado a medias" (imprime URL pero el DNS nunca resuelve).
+  const proto = cfg.tunnelProtocol || 'http2';
+  tunnel = spawn(CLOUDFLARED, ['tunnel', '--no-autoupdate', '--protocol', proto, '--url', `http://localhost:${PORT}`], { cwd: ROOT });
+  let pendingUrl = '';
+  let announced = false;
+  const announce = (url) => {
+    fs.writeFileSync(path.join(ROOT, 'tunnel-url.txt'), url + '\n');
+    console.log('\n================ TUNEL LISTO (conexion confirmada) ================');
+    console.log('  Para los demas (solo miran): ' + url + '/');
+    console.log('  Para ti (panel):             ' + url + '/?k=' + SECRET);
+    console.log('===================================================================\n');
+  };
   const onData = d => {
     const t = d.toString();
     const m = t.match(/https:\/\/[-a-z0-9]+\.trycloudflare\.com/);
-    if (m) {
-      const url = m[0];
-      fs.writeFileSync(path.join(ROOT, 'tunnel-url.txt'), url + '\n');
-      console.log('\n================ TUNEL LISTO ================');
-      console.log('  Para los demas (solo miran): ' + url + '/');
-      console.log('  Para ti (panel):             ' + url + '/?k=' + SECRET);
-      console.log('============================================\n');
+    if (m) pendingUrl = m[0];
+    // Solo anunciamos la URL cuando cloudflared confirma que la conexion quedo
+    // registrada: antes de eso el DNS puede no existir aun.
+    if (!announced && pendingUrl && /Registered tunnel connection/i.test(t)) {
+      announced = true;
+      announce(pendingUrl);
     }
   };
   tunnel.stdout.on('data', onData);
