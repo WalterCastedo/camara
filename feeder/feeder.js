@@ -80,8 +80,11 @@ function buildOverlayVf() {
          `drawtext=fontfile='${font}':text='${timeExpr}':fontcolor=${col}:fontsize=${fs}:x=W-tw-${mr}:y=${textY}`;
 }
 // El escalado va ANTES del reloj, para que el reloj se dibuje sobre el cuadro ya
-// reducido (sus px calzan con la resolucion de salida).
-const VF = [OUTH ? `scale=-2:${OUTH}` : null, buildOverlayVf()].filter(Boolean).join(',');
+// reducido (sus px calzan con la resolucion de salida). in_range=out_range evita
+// que swscale remapee los niveles (eso oscurecia un poco la imagen al escalar).
+const SRANGE = cfg.scaleRange || 'full';
+const SCALE_F = OUTH ? `scale=-2:${OUTH}:in_range=${SRANGE}:out_range=${SRANGE}` : null;
+const VF = [SCALE_F, buildOverlayVf()].filter(Boolean).join(',');
 
 // Fuente de video segun el modo.
 function inputArgs(mode) {
