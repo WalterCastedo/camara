@@ -5,9 +5,28 @@
   var CAM = window.CAM || {};
   var v = document.getElementById('v');
   var cover = document.getElementById('cover');
+  var hold = document.getElementById('hold');
+  var hctx = hold.getContext('2d');
   var dot = document.getElementById('dot');
   var badge = document.getElementById('badge');
   if (CAM.admin) document.body.classList.add('is-admin');
+
+  // "Sostener el ultimo cuadro": cuando el video se traba (cambio de modo /
+  // reconexion interna), pintamos el ultimo fotograma en un canvas y lo
+  // mostramos encima, sin texto. Al volver a reproducir, lo quitamos. Asi nadie
+  // (ni los espectadores) ve el "Reconectando".
+  function showHold() {
+    try {
+      var w = v.videoWidth, h = v.videoHeight;
+      if (w && h) {
+        if (hold.width !== w) hold.width = w;
+        if (hold.height !== h) hold.height = h;
+        hctx.drawImage(v, 0, 0, w, h);
+        hold.classList.add('show');
+      }
+    } catch (e) {}
+  }
+  function hideHold() { hold.classList.remove('show'); }
 
   // ---- Reproduccion HLS ----
   function play() {
@@ -16,15 +35,26 @@
       hls.loadSource(CAM.hls);
       hls.attachMedia(v);
       hls.on(window.Hls.Events.ERROR, function (_e, data) {
-        if (data && data.fatal) setTimeout(function () { hls.loadSource(CAM.hls); hls.startLoad(); }, 1500);
+        if (!data || !data.fatal) return;
+        showHold(); // congela el ultimo cuadro antes de recuperar
+        if (data.type === window.Hls.ErrorTypes.NETWORK_ERROR) {
+          hls.startLoad();
+        } else if (data.type === window.Hls.ErrorTypes.MEDIA_ERROR) {
+          hls.recoverMediaError();
+        } else {
+          setTimeout(function () { hls.loadSource(CAM.hls); hls.startLoad(); }, 800);
+        }
       });
     } else if (v.canPlayType('application/vnd.apple.mpegurl')) {
       v.src = CAM.hls; // Safari / iOS
     }
     v.play().catch(function () {});
   }
-  v.addEventListener('playing', function () { cover.classList.add('hide'); });
-  v.addEventListener('waiting', function () { cover.classList.remove('hide'); cover.textContent = 'Reconectando…'; });
+  v.addEventListener('playing', function () { cover.classList.add('hide'); hideHold(); });
+  v.addEventListener('canplay', function () { hideHold(); });
+  // Al trabarse, sostenemos el ultimo cuadro (sin texto) en vez de mostrar "Reconectando".
+  v.addEventListener('waiting', function () { showHold(); });
+  v.addEventListener('stalled', function () { showHold(); });
   play();
 
   // ---- Estado (lo ven todos) ----

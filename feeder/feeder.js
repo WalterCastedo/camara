@@ -50,19 +50,21 @@ function buildOverlayVf() {
   // mismo formato (AAAA-MM-DD HH:MM:SS). Al congelar, la hora sigue avanzando, asi
   // el espectador no nota el corte. Valores en px sobre el video 2304x1296; si tu
   // timestamp queda en otra posicion, ajusta width/height/marginRight/marginTop.
-  const W = ov.width || 540;
-  const H = ov.height || 86;
+  const W = ov.width || 640;   // ancho de la caja; la caja SIEMPRE pega al borde derecho
+  const H = ov.height || 96;   // alto de la caja
   const fs = ov.fontSize || 48;
-  const mr = ov.marginRight != null ? ov.marginRight : 110; // hueco borde derecho -> borde derecho de la caja
-  const mt = ov.marginTop != null ? ov.marginTop : 40;      // hueco borde superior -> arriba de la caja
+  const mr = ov.marginRight != null ? ov.marginRight : 150; // separacion del texto al borde derecho
+  const mt = ov.marginTop != null ? ov.marginTop : 34;      // separacion de la caja al borde superior
   const box = ov.boxColor || 'black';                        // opaca para tapar del todo
   const col = ov.textColor || 'white';
   const font = ov.fontFile || 'C\\:/Windows/Fonts/arial.ttf';
   const fmt = ov.format || '%Y-%m-%d %T';                    // %T = HH:MM:SS
   const textY = mt + Math.round((H - fs) / 2);
   const timeExpr = `%{localtime\\:${fmt}}`;
-  return `drawbox=x=iw-${W + mr}:y=${mt}:w=${W}:h=${H}:color=${box}:t=fill,` +
-         `drawtext=fontfile='${font}':text='${timeExpr}':fontcolor=${col}:fontsize=${fs}:x=W-tw-${mr + 18}:y=${textY}`;
+  // La caja arranca en iw-W y llega hasta el borde (iw): asi nunca asoma el
+  // timestamp de la camara por la derecha. El texto se alinea a la derecha.
+  return `drawbox=x=iw-${W}:y=${mt}:w=${W}:h=${H}:color=${box}:t=fill,` +
+         `drawtext=fontfile='${font}':text='${timeExpr}':fontcolor=${col}:fontsize=${fs}:x=W-tw-${mr}:y=${textY}`;
 }
 const VF = buildOverlayVf();
 

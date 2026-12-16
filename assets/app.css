@@ -25,6 +25,11 @@ body{
 .cover{position:absolute; inset:0; display:grid; place-items:center; color:var(--muted); font-size:14px;
   background:#05070d; transition:opacity .4s; pointer-events:none}
 .cover.hide{opacity:0}
+/* Capa que "sostiene" el ultimo cuadro mientras el stream se reconecta por
+   dentro, para que no se vea la recarga. */
+.hold{position:absolute; inset:0; width:100%; height:100%; object-fit:contain;
+  display:none; background:#05070d; pointer-events:none}
+.hold.show{display:block}
 .privacy{position:absolute; inset:0; display:grid; place-items:center; gap:14px; align-content:center;
   background:linear-gradient(160deg,#0e1430,#070b18); color:var(--muted); text-align:center}
 .privacy .pic{width:64px; height:64px; border-radius:16px; border:2px solid var(--line);
