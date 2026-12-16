@@ -45,16 +45,24 @@ if (!fs.existsSync(recordDir)) fs.mkdirSync(recordDir, { recursive: true });
 function buildOverlayVf() {
   const ov = cfg.overlay || {};
   if (ov.enabled === false) return null;
-  const h = ov.height || 48;
-  const fsz = ov.fontSize || 26;
-  const box = ov.boxColor || 'black@0.85';
+  // Caja opaca pegada arriba a la derecha, justo encima del timestamp que la
+  // camara "quema" en la imagen. Dentro va la hora real del PC corriendo, con el
+  // mismo formato (AAAA-MM-DD HH:MM:SS). Al congelar, la hora sigue avanzando, asi
+  // el espectador no nota el corte. Valores en px sobre el video 2304x1296; si tu
+  // timestamp queda en otra posicion, ajusta width/height/marginRight/marginTop.
+  const W = ov.width || 540;
+  const H = ov.height || 86;
+  const fs = ov.fontSize || 48;
+  const mr = ov.marginRight != null ? ov.marginRight : 110; // hueco borde derecho -> borde derecho de la caja
+  const mt = ov.marginTop != null ? ov.marginTop : 40;      // hueco borde superior -> arriba de la caja
+  const box = ov.boxColor || 'black';                        // opaca para tapar del todo
   const col = ov.textColor || 'white';
   const font = ov.fontFile || 'C\\:/Windows/Fonts/arial.ttf';
-  const bottom = ov.pos === 'bottom';
-  const boxY = bottom ? `ih-${h}` : '0';
-  const txtY = bottom ? `ih-${h}+${Math.round((h - fsz) / 2)}` : String(Math.round((h - fsz) / 2));
-  return `drawbox=x=0:y=${boxY}:w=iw:h=${h}:color=${box}:t=fill,` +
-         `drawtext=fontfile='${font}':text='%{localtime}':fontcolor=${col}:fontsize=${fsz}:x=20:y=${txtY}`;
+  const fmt = ov.format || '%Y-%m-%d %T';                    // %T = HH:MM:SS
+  const textY = mt + Math.round((H - fs) / 2);
+  const timeExpr = `%{localtime\\:${fmt}}`;
+  return `drawbox=x=iw-${W + mr}:y=${mt}:w=${W}:h=${H}:color=${box}:t=fill,` +
+         `drawtext=fontfile='${font}':text='${timeExpr}':fontcolor=${col}:fontsize=${fs}:x=W-tw-${mr + 18}:y=${textY}`;
 }
 const VF = buildOverlayVf();
 
@@ -69,7 +77,10 @@ function inputArgs(mode) {
     // Cuadro congelado: la imagen capturada, en bucle.
     const img = path.join(ROOT, 'fill', 'freeze.jpg');
     if (fs.existsSync(img)) {
-      return ['-loop', '1', '-framerate', '15', '-i', img];
+      // -re: lee la imagen a tiempo real (15 fps). Sin esto, ffmpeg codifica el
+      // cuadro fijo a toda velocidad y genera decenas de segmentos/segundo, lo
+      // que hace que el reproductor reconecte sin parar.
+      return ['-loop', '1', '-framerate', '15', '-re', '-i', img];
     }
     return ['-re', '-f', 'lavfi', '-i', 'color=c=black:size=1280x720:rate=15'];
   }

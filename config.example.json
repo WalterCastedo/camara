@@ -19,11 +19,14 @@
   },
   "overlay": {
     "enabled": true,
-    "pos": "top",
-    "height": 48,
-    "fontSize": 26,
-    "boxColor": "black@0.85",
-    "textColor": "white"
+    "width": 540,
+    "height": 86,
+    "marginRight": 110,
+    "marginTop": 40,
+    "fontSize": 48,
+    "boxColor": "black",
+    "textColor": "white",
+    "format": "%Y-%m-%d %T"
   },
   "fill": "fill/relleno.mp4",
   "hlsDir": "stream",
