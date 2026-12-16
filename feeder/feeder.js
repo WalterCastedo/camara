@@ -84,8 +84,7 @@ function inputArgs(mode) {
 
   // modo "live"
   if (!cfg.testMode && rtsp) {
-    return ['-rtsp_transport', 'tcp', '-fflags', 'nobuffer', '-flags', 'low_delay',
-            '-probesize', '500000', '-analyzeduration', '1000000', '-i', rtsp];
+    return ['-rtsp_transport', 'tcp', '-i', rtsp];
   }
   // Modo de prueba: "camara falsa" con movimiento para distinguirla del relleno.
   return ['-re', '-f', 'lavfi', '-i', 'testsrc2=size=1280x720:rate=15'];
