@@ -31,6 +31,7 @@ function resolveBin(val, fallback) {
 }
 const FFMPEG = resolveBin(cfg.ffmpeg, 'ffmpeg');
 const CLOUDFLARED = resolveBin(cfg.cloudflared, 'cloudflared');
+const NGROK = resolveBin(cfg.ngrokBin, 'ngrok');
 
 // ---------- helpers ----------
 function stateRead() {
@@ -156,8 +157,57 @@ function startFeeder() {
   feeder.on('exit', () => { feeder = null; setTimeout(startFeeder, 1500); });
 }
 
+function announceUrl(url) {
+  url = url.replace(/\/+$/, '');
+  fs.writeFileSync(path.join(ROOT, 'tunnel-url.txt'), url + '\n');
+  console.log('\n================ TUNEL LISTO (conexion confirmada) ================');
+  console.log('  Para los demas (solo miran): ' + url + '/');
+  console.log('  Para ti (panel):             ' + url + '/?k=' + SECRET);
+  console.log('===================================================================\n');
+}
+
+// Que proveedor de tunel usar segun config.json ("tunnel"):
+//   "ngrok"       -> ngrok (recomendado: URL fija, va por 443/TCP)
+//   "cloudflare"  -> Cloudflare quick tunnel (o true, por compatibilidad)
+//   false         -> sin tunel (solo local)
+function tunnelProvider() {
+  if (!cfg.tunnel || process.env.CAM_NO_TUNNEL) return null;
+  if (cfg.tunnel === 'ngrok') return 'ngrok';
+  if (cfg.tunnel === 'cloudflare' || cfg.tunnel === true) return 'cloudflare';
+  return null;
+}
+
 function startTunnel() {
-  if (!cfg.tunnel || process.env.CAM_NO_TUNNEL) return;
+  const prov = tunnelProvider();
+  if (prov === 'ngrok') return startNgrok();
+  if (prov === 'cloudflare') return startCloudflare();
+}
+
+function startNgrok() {
+  const ng = cfg.ngrok || {};
+  if (!ng.authtoken) {
+    console.log('\n[ngrok] FALTA tu token. Edita config.json -> "ngrok": { "authtoken": "..." }');
+    console.log('[ngrok] Sacalo gratis en https://dashboard.ngrok.com/get-started/your-authtoken\n');
+  }
+  const args = ['http', String(PORT), '--log', 'stdout', '--log-format', 'logfmt'];
+  if (ng.domain) args.push('--domain', String(ng.domain).replace(/^https?:\/\//, '').replace(/\/+$/, ''));
+  const env = Object.assign({}, process.env);
+  if (ng.authtoken) env.NGROK_AUTHTOKEN = ng.authtoken;
+  console.log('[tunel] iniciando ngrok...');
+  tunnel = spawn(NGROK, args, { cwd: ROOT, env });
+  let announced = false;
+  const onData = d => {
+    const t = d.toString();
+    process.stdout.write('[ngrok] ' + t);
+    const m = t.match(/url=(https:\/\/[^\s"]+\.ngrok[^\s"]*)/);
+    if (!announced && m) { announced = true; announceUrl(m[1]); }
+  };
+  tunnel.stdout.on('data', onData);
+  tunnel.stderr.on('data', onData);
+  tunnel.on('exit', () => { tunnel = null; });
+}
+
+function startCloudflare() {
   console.log('[tunel] iniciando Cloudflare...');
   // --protocol http2: evita QUIC (UDP), que muchas redes domesticas bloquean y
   // deja el tunel "registrado a medias" (imprime URL pero el DNS nunca resuelve).
@@ -165,22 +215,14 @@ function startTunnel() {
   tunnel = spawn(CLOUDFLARED, ['tunnel', '--no-autoupdate', '--protocol', proto, '--url', `http://localhost:${PORT}`], { cwd: ROOT });
   let pendingUrl = '';
   let announced = false;
-  const announce = (url) => {
-    fs.writeFileSync(path.join(ROOT, 'tunnel-url.txt'), url + '\n');
-    console.log('\n================ TUNEL LISTO (conexion confirmada) ================');
-    console.log('  Para los demas (solo miran): ' + url + '/');
-    console.log('  Para ti (panel):             ' + url + '/?k=' + SECRET);
-    console.log('===================================================================\n');
-  };
   const onData = d => {
     const t = d.toString();
     const m = t.match(/https:\/\/[-a-z0-9]+\.trycloudflare\.com/);
     if (m) pendingUrl = m[0];
-    // Solo anunciamos la URL cuando cloudflared confirma que la conexion quedo
-    // registrada: antes de eso el DNS puede no existir aun.
+    // Solo anunciamos cuando cloudflared confirma el registro (antes el DNS no existe).
     if (!announced && pendingUrl && /Registered tunnel connection/i.test(t)) {
       announced = true;
-      announce(pendingUrl);
+      announceUrl(pendingUrl);
     }
   };
   tunnel.stdout.on('data', onData);
