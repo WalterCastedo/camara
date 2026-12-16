@@ -112,7 +112,7 @@ function currentModeWanted() {
 
 function restart(mode) {
   if (proc) { stopping = true; proc.kill('SIGKILL'); }
-  setTimeout(() => { stopping = false; startFfmpeg(mode); }, 300);
+  setTimeout(() => { stopping = false; startFfmpeg(mode); }, 120);
 }
 
 // Limpia segmentos viejos al arrancar.
@@ -158,7 +158,7 @@ setInterval(() => {
   }
   if (st.recording && !recProc) startRecording();
   if (!st.recording && recProc) stopRecording();
-}, 1000);
+}, 350);
 
 process.on('SIGINT', () => {
   stopping = true;

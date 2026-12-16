@@ -12,7 +12,7 @@
   // ---- Reproduccion HLS ----
   function play() {
     if (window.Hls && window.Hls.isSupported()) {
-      var hls = new window.Hls({ liveSyncDurationCount: 3, lowLatencyMode: true, backBufferLength: 10 });
+      var hls = new window.Hls({ liveSyncDurationCount: 2, maxLiveSyncPlaybackRate: 1.5, lowLatencyMode: true, backBufferLength: 6 });
       hls.loadSource(CAM.hls);
       hls.attachMedia(v);
       hls.on(window.Hls.Events.ERROR, function (_e, data) {
@@ -33,10 +33,12 @@
   }
   function render(st) {
     var frozen = st.mode === 'freeze' || st.mode === 'fill';
-    badge.textContent = frozen ? 'CONGELADO' : 'EN VIVO';
-    badge.classList.toggle('paused', frozen);
-    dot.className = 'dot ' + (frozen ? 'off' : 'live');
-    document.getElementById('title').textContent = frozen ? 'Cámara (congelada)' : 'Cámara en vivo';
+    // El espectador (sin clave) NUNCA debe notar que se congeló: siempre "EN VIVO".
+    var showFrozen = frozen && CAM.admin;
+    badge.textContent = showFrozen ? 'CONGELADO' : 'EN VIVO';
+    badge.classList.toggle('paused', showFrozen);
+    dot.className = 'dot ' + (showFrozen ? 'off' : 'live');
+    document.getElementById('title').textContent = showFrozen ? 'Cámara (congelada)' : 'Cámara en vivo';
     if (CAM.admin) {
       var pb = document.getElementById('privacyBtn');
       pb.dataset.on = frozen ? '1' : '0';
