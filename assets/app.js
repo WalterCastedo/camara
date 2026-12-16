@@ -29,7 +29,7 @@
 
   // ---- Estado (lo ven todos) ----
   function apiGet() {
-    return fetch('api/state.php', { cache: 'no-store' }).then(function (r) { return r.json(); });
+    return fetch('api/state', { cache: 'no-store' }).then(function (r) { return r.json(); });
   }
   function render(st) {
     var frozen = st.mode === 'freeze' || st.mode === 'fill';
@@ -54,7 +54,7 @@
   // ---- Controles de admin ----
   function post(params) {
     var body = new URLSearchParams(params);
-    return fetch('api/state.php?k=' + encodeURIComponent(CAM.key), {
+    return fetch('api/state?k=' + encodeURIComponent(CAM.key), {
       method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: body
     }).then(function (r) { return r.json(); }).then(render);
   }
@@ -63,7 +63,7 @@
   function freezeNow() {
     var w = v.videoWidth, h = v.videoHeight;
     if (!w || !h) { // el video aun no carga: que el servidor capture del stream
-      fetch('api/freeze.php?k=' + encodeURIComponent(CAM.key), { method: 'POST' })
+      fetch('api/freeze?k=' + encodeURIComponent(CAM.key), { method: 'POST' })
         .then(function (r) { return r.json(); }).then(render).catch(function () {});
       return;
     }
@@ -71,7 +71,7 @@
     c.width = w; c.height = h;
     c.getContext('2d').drawImage(v, 0, 0, w, h);
     c.toBlob(function (blob) {
-      fetch('api/freeze.php?k=' + encodeURIComponent(CAM.key), {
+      fetch('api/freeze?k=' + encodeURIComponent(CAM.key), {
         method: 'POST', headers: { 'Content-Type': 'image/jpeg' }, body: blob
       }).then(function (r) { return r.json(); }).then(render).catch(function () {});
     }, 'image/jpeg', 0.9);
@@ -91,7 +91,7 @@
   // PTZ: mantener presionado mueve, soltar detiene.
   var hint = document.getElementById('hint');
   function ptz(code, action) {
-    fetch('api/ptz.php?k=' + encodeURIComponent(CAM.key) + '&code=' + code + '&action=' + action)
+    fetch('api/ptz?k=' + encodeURIComponent(CAM.key) + '&code=' + code + '&action=' + action)
       .then(function (r) { return r.json(); })
       .then(function (d) { if (d && d.test) hint.textContent = 'PTZ (prueba): ' + code; })
       .catch(function () {});
