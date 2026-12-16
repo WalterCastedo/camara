@@ -58,7 +58,7 @@ function serveStatic(res, baseDir, rel) {
     if (err) { res.writeHead(404); return res.end('no encontrado'); }
     const ext = path.extname(full).toLowerCase();
     const h = { 'Content-Type': MIME[ext] || 'application/octet-stream' };
-    if (ext === '.m3u8' || ext === '.ts') h['Cache-Control'] = 'no-store';
+    if (['.m3u8','.ts','.js','.css','.html'].includes(ext)) h['Cache-Control'] = 'no-store';
     res.writeHead(200, h); res.end(data);
   });
 }
